@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>弹幕小窗</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: 100%; height: 100%;
+      background: transparent;
+      overflow: hidden;
+      font-family: -apple-system, "Microsoft YaHei", sans-serif;
+      user-select: none;
+    }
+    /* 视频画面层：整页截帧按比例放大后，只露出 video 区域 */
+    #videolayer {
+      position: absolute; inset: 0;
+      overflow: hidden;
+      background: #000;
+      pointer-events: none;
+    }
+    #videolayer img {
+      position: absolute; top: 0; left: 0;
+      transform-origin: 0 0;
+      image-rendering: auto;
+      display: block;
+    }
+    #videolayer .hint {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      color: #8b8b96; font-size: 12px; text-align: center; padding: 10px;
+    }
+    #stage {
+      position: absolute; inset: 0;
+      pointer-events: none; /* 弹幕层不挡视频点击 */
+      overflow: hidden;
+    }
+    /* 顶部细条：用于拖动窗口 */
+    #titlebar {
+      position: absolute; top: 0; left: 0; right: 0; height: 22px;
+      -webkit-app-region: drag;
+      background: rgba(20,20,30,0.55);
+      backdrop-filter: blur(4px);
+      display: flex; align-items: center; gap: 8px;
+      padding: 0 8px;
+      color: #ddd; font-size: 12px;
+      pointer-events: auto;
+    }
+    #titlebar .dot { width: 8px; height: 8px; border-radius: 50%; background: #4be08a; }
+    #titlebar .title { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #titlebar .winbtn {
+      -webkit-app-region: no-drag;
+      cursor: pointer; padding: 0 6px; color: #ccc; font-size: 12px;
+    }
+    #titlebar .winbtn:hover { color: #fff; }
+    /* 底部控制条 */
+    #controls {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 6px;
+      background: rgba(20,20,30,0.55);
+      backdrop-filter: blur(4px);
+      pointer-events: auto;
+    }
+    #controls button {
+      border: none; border-radius: 6px;
+      background: rgba(255,255,255,0.12); color: #fff;
+      padding: 5px 10px; font-size: 12px; cursor: pointer;
+    }
+    #controls button:hover { background: rgba(255,255,255,0.22); }
+    #controls .time { color: #ccc; font-size: 12px; min-width: 64px; text-align: center; }
+    /* 右下角缩放手柄 */
+    #grip {
+      position: absolute; right: 0; bottom: 0;
+      width: 16px; height: 16px;
+      cursor: nwse-resize;
+      pointer-events: auto;
+      background: linear-gradient(135deg, transparent 50%, rgba(255,255,255,0.4) 50%);
+    }
+    #titlebar, #controls, #grip {
+      transition: opacity 0.18s ease;
+    }
+    body.chrome-hidden #titlebar,
+    body.chrome-hidden #controls,
+    body.chrome-hidden #grip {
+      opacity: 0;
+      pointer-events: none;
+    }
+    #dmpanel {
+      position: absolute;
+      right: 8px;
+      bottom: 42px;
+      width: 260px;
+      padding: 12px;
+      border-radius: 10px;
+      background: rgba(18,18,26,0.9);
+      backdrop-filter: blur(8px);
+      color: #fff;
+      font-size: 12px;
+      display: none;
+      z-index: 20;
+      pointer-events: auto;
+    }
+    #dmpanel.open { display: block; }
+    #dmpanel h3 {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 0 0 10px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    #dmpanel .row { margin-bottom: 10px; }
+    #dmpanel .row:last-child { margin-bottom: 0; }
+    #dmpanel label {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 4px;
+      color: #ddd;
+    }
+    #dmpanel input[type=range] { width: 100%; accent-color: #26a5e8; }
+    #dmpanel .close { cursor: pointer; color: #aaa; }
+    #dmpanel .close:hover { color: #fff; }
+  </style>
+</head>
+<body>
+  <script>document.body.className = 'chrome-hidden';</script>
+  <div id="videolayer"><img id="screen" alt="" /><div class="hint" id="screenHint">等待画面…</div></div>
+  <div id="stage"></div>
+
+  <div id="titlebar">
+    <span class="dot" id="conn-dot"></span>
+    <span class="title" id="title">弹幕小窗</span>
+    <span class="winbtn" id="btn-hide">收起</span>
+    <span class="winbtn" id="btn-close">×</span>
+  </div>
+
+  <div id="controls">
+    <button id="btn-back">−5秒</button>
+    <button id="btn-toggle">暂停</button>
+    <button id="btn-forward">＋5秒</button>
+    <button id="btn-dm-settings">弹幕</button>
+    <span class="time" id="time">00:00</span>
+  </div>
+
+  <div id="dmpanel">
+    <h3>弹幕设置 <span class="close" id="dm-close">×</span></h3>
+    <div class="row">
+      <label>显示区域 <span id="dm-area-v">100%</span></label>
+      <input id="dm-area" type="range" min="10" max="100" step="10" />
+    </div>
+    <div class="row">
+      <label>弹幕字号 <span id="dm-font-v">26</span></label>
+      <input id="dm-font" type="range" min="12" max="64" step="1" />
+    </div>
+    <div class="row">
+      <label>弹幕速度 <span id="dm-speed-v">适中</span></label>
+      <input id="dm-speed" type="range" min="10" max="300" step="10" />
+    </div>
+    <div class="row">
+      <label>不透明度 <span id="dm-opacity-v">100%</span></label>
+      <input id="dm-opacity" type="range" min="10" max="100" step="5" />
+    </div>
+  </div>
+
+  <div id="grip"></div>
+
+  <script src="danmaku.js"></script>
+  <script src="float.js"></script>
+</body>
+</html>

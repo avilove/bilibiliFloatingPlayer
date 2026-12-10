@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>设置 — B站弹幕小窗控制器</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, "Microsoft YaHei", sans-serif; background: #1e1f26; color: #e8e8ea; padding: 16px; font-size: 13px; }
+    .card { background: #2a2c36; border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+    .card h2 { font-size: 13px; margin: 0 0 10px; color: #ffb86c; }
+    label { display: block; margin: 8px 0 4px; color: #bcc; }
+    input[type=text], textarea { width: 100%; background: #1b1c22; border: 1px solid #3a3c46; color: #eee; border-radius: 6px; padding: 7px 9px; font-size: 13px; }
+    textarea { min-height: 56px; resize: vertical; }
+    .hk-row { display: flex; gap: 10px; }
+    .hk { flex: 1; }
+    .hk button { width: 100%; background: #1b1c22; border: 1px solid #3a3c46; color: #eee; border-radius: 6px; padding: 8px; cursor: pointer; font-size: 13px; }
+    .hk button.capturing { border-color: #ffb86c; color: #ffb86c; }
+    .hk small { display: block; color: #889; font-size: 11px; margin-top: 4px; text-align: center; }
+    .slider-row { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
+    .slider-row input[type=range] { flex: 1; }
+    .slider-row .val { width: 48px; text-align: right; color: #ffb86c; }
+    .check { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
+    .btns { display: flex; gap: 10px; margin-top: 6px; }
+    .btns button { flex: 1; border: none; border-radius: 8px; padding: 10px; font-size: 13px; cursor: pointer; }
+    .primary { background: #ffb86c; color: #1e1f26; font-weight: 700; }
+    .ghost { background: #3a3c46; color: #eee; }
+    #status { font-size: 12px; color: #9aa; margin-top: 8px; white-space: pre-wrap; line-height: 1.5; }
+    .tip { font-size: 11px; color: #788; line-height: 1.6; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>连接 EDGE &amp; 弹出小窗</h2>
+    <div class="btns">
+      <button class="ghost" id="btnConnect">连接 Edge</button>
+      <button class="primary" id="btnPopout">打开小窗</button>
+    </div>
+    <div id="status">准备中…</div>
+  </div>
+
+  <div class="card">
+    <h2>快捷键（可定制）</h2>
+    <div class="hk-row">
+      <div class="hk"><button data-act="toggle">点击设定</button><small>播放 / 暂停（同键）</small></div>
+      <div class="hk"><button data-act="back">点击设定</button><small>倒退 5 秒</small></div>
+      <div class="hk"><button data-act="forward">点击设定</button><small>快进 5 秒</small></div>
+      <div class="hk"><button data-act="popout">点击设定</button><small>打开 / 关闭小窗</small></div>
+    </div>
+    <div class="check"><input type="checkbox" id="yieldHotkeys" checked /><label style="margin:0">浏览器在前台时，把方向键等快捷键交给网页（避免无法快进）</label></div>
+  </div>
+
+  <div class="card">
+    <h2>弹幕样式</h2>
+    <div class="check"><input type="checkbox" id="dmShow" checked /><label style="margin:0">显示弹幕</label></div>
+    <div class="slider-row"><span>字号</span><input type="range" id="dmFont" min="14" max="48" value="26" /><span class="val" id="dmFontV">26</span></div>
+    <div class="slider-row"><span>透明度</span><input type="range" id="dmOpacity" min="20" max="100" value="100" /><span class="val" id="dmOpacityV">100</span></div>
+    <div class="slider-row"><span>速度</span><input type="range" id="dmSpeed" min="50" max="200" value="100" /><span class="val" id="dmSpeedV">1.0</span></div>
+    <div class="slider-row"><span>覆盖区</span><input type="range" id="dmArea" min="30" max="100" value="100" /><span class="val" id="dmAreaV">100</span></div>
+    <div class="check"><input type="checkbox" id="dmColorForce" /><label style="margin:0">强制单色</label>
+      <input type="color" id="dmColor" value="#ffffff" style="margin-left:8px;background:none;border:none;width:34px;height:24px;" /></div>
+  </div>
+
+  <div class="card">
+    <h2>生效范围</h2>
+    <label>视频关键词（标题/UP主，留空=任意 B 站视频）</label>
+    <input type="text" id="keyword" placeholder="例如：影月月 / 攻略" />
+    <label>游戏模式程序（每行一个 exe 名，前台时浮窗开启鼠标穿透）</label>
+    <textarea id="targetApps" placeholder="GenshinImpact.exe&#10;StarRail.exe"></textarea>
+    <div class="tip">播放/快进等快捷键始终全局生效；这里的程序只控制浮窗鼠标穿透。</div>
+  </div>
+
+  <div class="card">
+    <h2>Edge 连接方式（影响 B 站登录态）</h2>
+    <label>用哪种方式连接 Edge</label>
+    <input type="text" id="edgeMode" list="edgeModeList" placeholder="extension" />
+    <datalist id="edgeModeList">
+      <option value="extension">extension — 扩展桥（推荐：默认配置，保留登录，不用关闭 Edge）</option>
+      <option value="auto">auto — 调试端口自动（兼容旧方案）</option>
+      <option value="default">default — 默认配置+调试端口（兼容旧方案，需先关闭 Edge）</option>
+      <option value="isolated">isolated — 独立调试配置（任何时候可起，B 站需重新登录）</option>
+    </datalist>
+    <div class="tip">
+      推荐使用 <b>extension</b>：在 edge://extensions 开启「开发人员模式」，加载本项目的 extension 文件夹；只需安装一次，B 站登录会保留。<br />
+      auto/default/isolated 是旧调试端口方案，仅作为备用。
+    </div>
+    <div class="btns">
+      <button class="ghost" id="btnEdgeDefault">用默认 Edge 打开（扩展桥）</button>
+      <button class="ghost" id="btnEdgeIsolated">用独立配置启动</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>视频来源</h2>
+    <label>画面怎么显示</label>
+    <input type="text" id="videoMode" list="videoModeList" placeholder="pip" />
+    <datalist id="videoModeList">
+      <option value="pip">pip — 浏览器原生画中画（推荐：省资源，Edge 可最小化）</option>
+      <option value="cast">cast — 抓帧到悬浮窗内（画面进小窗，但 Edge 必须持续渲染、更耗 CPU）</option>
+    </datalist>
+    <div class="tip">
+      pip 模式下视频由浏览器自己的小窗口播放，本工具只负责弹幕浮层和快捷键控制；<br />
+      cast 模式会把视频画面实时抓进本工具的悬浮窗里（弹幕直接叠在画面上），
+      但 Edge 被最小化或完全遮挡时画面会停。
+    </div>
+    <label>画面流畅度（cast 模式生效）</label>
+    <input type="text" id="frameQuality" list="frameQualityList" placeholder="balanced" />
+    <datalist id="frameQualityList">
+      <option value="smooth">smooth — 流畅优先：低分辨率 + 15 帧，老电脑/发给别人首选</option>
+      <option value="balanced">balanced — 均衡：20 帧，日常推荐</option>
+      <option value="sharp">sharp — 清晰优先：原分辨率 + 30 帧，吃 CPU</option>
+    </datalist>
+    <div class="tip">
+      对方反馈「画面几秒才动一下」时，选 <b>smooth</b>；<br />
+      切换后会重启抓帧，立即生效。切到 pip 模式则完全不需要抓帧，最省资源。
+    </div>
+  </div>
+
+  <script src="settings.js"></script>
+</body>
+</html>

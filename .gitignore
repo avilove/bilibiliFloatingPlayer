@@ -1,0 +1,9 @@
+node_modules/
+dist/
+dist2/
+发布/
+.tmp-*/
+.pack-*/
+*.log
+hook-err.txt
+hook-out.txt

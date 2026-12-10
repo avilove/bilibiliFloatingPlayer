@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "B站弹幕小窗桥",
+  "version": "1.0.0",
+  "description": "把默认 Edge 的 B 站标签页桥接到本地弹幕小窗控制器。",
+  "permissions": ["debugger", "tabs", "alarms", "tabCapture", "offscreen", "activeTab"],
+  "background": { "service_worker": "background.js" },
+  "host_permissions": ["*://*.bilibili.com/*"]
+}

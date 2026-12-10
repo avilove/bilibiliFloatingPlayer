@@ -1,0 +1,37 @@
+{
+  "name": "bili-danmu-float",
+  "version": "1.1.0",
+  "description": "B站弹幕系统级悬浮窗控制器 — 通过 CDP 或 Edge 扩展桥接管正在播放的 B 站视频，弹出真·系统级弹幕小窗，支持可定制全局快捷键（播放/暂停同键、倒退5秒、快进5秒）。",
+  "main": "src/main.js",
+  "dependencies": {
+    "ws": "^8.21.3"
+  },
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable",
+    "pack": "electron-packager . \"B站弹幕小窗控制器\" --platform=win32 --arch=x64 --out=dist --overwrite --prune=true --asar --win32metadata.requested-execution-level=requireAdministrator --win32metadata.CompanyName=BiliDanmuFloat --ignore=\"^/dist($|/)\" --ignore=\"^/dist-admin($|/)\" --ignore=\"^/\\.(tmp|pack)-.*\" --ignore=\"^/\\.workbuddy($|/)\" --ignore=\"^/发布($|/)\" --ignore=\"^/scripts($|/)\" --ignore=\"^/tools($|/)\" --ignore=\"^/交接($|/)\" --ignore=\"^/文档($|/)\" --ignore=\"^/extension($|/)\" --ignore=\"^/node_modules/\\.package-lock\\.json$\" --ignore=\"^/hook-(err|out)\\.txt$\" --ignore=\"^/启动.*\\.bat$\" --ignore=\"^/\\.git($|/)\" --ignore=\"^/\\.gitignore$\""
+  },
+  "build": {
+    "appId": "com.bili.danmufloat",
+    "productName": "B站弹幕小窗控制器",
+    "files": [
+      "src/**/*",
+      "extension/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "portable"
+      ],
+      "artifactName": "B站弹幕小窗控制器.exe"
+    },
+    "directories": {
+      "output": "dist"
+    }
+  },
+  "devDependencies": {
+    "electron": "^31.3.1",
+    "electron-builder": "^24.13.3",
+    "electron-packager": "^17.1.2"
+  }
+}
